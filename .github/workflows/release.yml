@@ -1,8 +1,9 @@
 name: Publish the model
-# Runs when a version tag is pushed. Takes the files from a fixed address, checks each one, packs and publishes.
+# Run by hand with a new version name. Fails if that version exists, so a published one is never replaced. Takes the files from a fixed address, checks each one, packs and publishes.
 on:
-  push:
-    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version: { description: "New version, such as v1", required: true }
 permissions:
   contents: write
 jobs:
@@ -21,5 +22,7 @@ jobs:
           tar --sort=name --mtime='2026-01-01' --owner=0 --group=0 --numeric-owner -cf - "$D" | gzip -n -9 > "$D.tar.gz"
           ls -l "$D.tar.gz"; sha256sum "$D.tar.gz"
       - name: Publish
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create "$GITHUB_REF_NAME" ./*.tar.gz SHA256SUMS --title "Parakeet TDT 0.6B v2 int8 ($GITHUB_REF_NAME)" --notes "NVIDIA, CC-BY-4.0. SHA-256 of the archive - $(sha256sum ./*.tar.gz | cut -c1-64)"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: gh release create "$VERSION" ./*.tar.gz SHA256SUMS --target "$GITHUB_SHA" --title "Parakeet TDT 0.6B v2 int8 ($VERSION)" --notes "NVIDIA, CC-BY-4.0. SHA-256 of the archive - $(sha256sum ./*.tar.gz | cut -c1-64)"
