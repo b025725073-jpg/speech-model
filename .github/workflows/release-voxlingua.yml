@@ -1,0 +1,23 @@
+name: Publish the language model
+# Run by hand with a new version name. Fails if that version exists, so a published one is never replaced. Takes the file from a fixed address, checks it and publishes.
+on:
+  workflow_dispatch:
+    inputs:
+      version: { description: "New version, such as voxlingua-v1", required: true }
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and check
+        run: |
+          curl -fsSL --retry 5 -o model.onnx https://huggingface.co/jiangzhuo9357/lang-id-voxlingua107-ecapa-onnx-int8/resolve/5088cde9e2fe60759b69ab506a83e78e0f0dacf3/onnx/model.onnx
+          sha256sum -c SHA256SUMS-voxlingua
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: gh release create "$VERSION" model.onnx SHA256SUMS-voxlingua LICENSE-voxlingua.txt --target "$GITHUB_SHA" --latest=false --title "VoxLingua107 ECAPA int8 ($VERSION)" --notes "SpeechBrain, Apache-2.0. ONNX int8 by jiangzhuo9357. The file is unchanged."
